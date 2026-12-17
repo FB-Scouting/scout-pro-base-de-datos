@@ -339,17 +339,55 @@ window.addEventListener('message',e=>{if(e.origin!=='https://fb-scouting.github.
  if(e.data.type==='scoutpro-report:to-bruto'&&e.data.module==='igen'){const p=e.data.record||{};if(!p.jugador)return;const apply=()=>{const jugador=DB.players.find(x=>nkey(x.n)===nkey(p.jugador));S.br=brBlank();S.br.jugador=jugador?jugador.n:p.jugador;S.br.generador={perfil:p.perfil||{},conclusion:p.conclusion||{}};S.brRef=brSnap(S.br);sendToExternalBruto(p,jugador);show('ibruto');toast(jugador?'Datos enviados al Informe Bruto externo y jugador identificado en Base Madre. Revisá ambos informes y guardá el externo.':'Informe transferido. El jugador no figura en Base Madre; verificá su identificación y completá foto/escudo antes de guardar.')};if(S.br&&brDirty())askConfirm('Tenés un Informe Bruto sin guardar. ¿Reemplazarlo?',apply);else apply()}
 });
 
+function editPlayer(n){
+ const p=getPlayerByName(n);if(!p)return;
+ modal(`<h2>Editar jugador · ${esc(p.n)}</h2>
+ <div class="fm">
+ <label class="w">Nombre<input id="ep_n" value="${esc(p.n)}" disabled></label>
+ <label>Fecha de nacimiento<input id="ep_fn" type="date" value="${esc(p.fn||'')}"></label>
+ <label>Edad<input id="ep_ed" type="number" min="0" max="60" value="${p.ed??''}"></label>
+ <label>Nacionalidad<input id="ep_nac" value="${esc(p.nac||'')}"></label>
+ <label>Posición principal<input id="ep_pos" value="${esc(p.pos||'')}"></label>
+ <label>Posición secundaria<input id="ep_pos2" value="${esc(p.pos2||'')}"></label>
+ <label>Pie dominante<select id="ep_pie"><option value="">Sin especificar</option><option>Derecho</option><option>Izquierdo</option><option>Ambidiestro</option></select></label>
+ <label>Altura (cm)<input id="ep_alt" type="number" min="100" max="230" value="${p.alt??''}"></label>
+ <label>Club<input id="ep_club" value="${esc(p.club||'')}"></label>
+ <label>Competencia<input id="ep_comp" value="${esc(p.comp||'')}"></label>
+ <label>Valor de mercado<input id="ep_vm" value="${esc(p.vm??'')}"></label>
+ <label>Representante<input id="ep_rep" value="${esc(p.rep||'')}"></label>
+ <label>Fin de contrato<input id="ep_fc" type="date" value="${esc(p.fc||'')}"></label>
+ <label class="w">Perfil Transfermarkt<input id="ep_tm" type="url" value="${esc(p.tm||'')}" placeholder="https://..."></label>
+ </div>
+ <p id="ep_hint" class="mu" style="font-size:12px">Los cambios se guardan en SCOUTPRO. El Excel original no se modifica.</p>
+ <p><button class="btn on" id="ep_save">Guardar cambios</button> <button class="btn" id="ep_cancel">Cancelar</button></p>`);
+ $('#ep_pie').value=p.pie||'';
+ $('#ep_cancel').onclick=closeM;
+ $('#ep_save').onclick=async()=>{
+  const hint=$('#ep_hint');hint.textContent='Guardando…';
+  const val=id=>$('#ep_'+id).value.trim();
+  const edad=val('ed')===''?null:Number(val('ed')),altura=val('alt')===''?null:Number(val('alt'));
+  if(edad!==null&&(!Number.isFinite(edad)||edad<0||edad>60)){hint.textContent='Revisá la edad ingresada.';return}
+  if(altura!==null&&(!Number.isFinite(altura)||altura<100||altura>230)){hint.textContent='La altura debe estar expresada en centímetros.';return}
+  const updated={...p,fn:val('fn')||null,ed:edad,nac:val('nac'),pos:val('pos'),pos2:val('pos2'),pie:val('pie'),alt:altura,club:val('club'),comp:val('comp'),vm:val('vm'),rep:val('rep'),fc:val('fc')||null,tm:val('tm')};
+  const index=DB.players.findIndex(x=>x===p||x.n===p.n);if(index<0){hint.textContent='No se encontró el jugador en la Base Madre.';return}
+  DB.players[index]=updated;META=Object.assign({},META||{},{when:new Date().toISOString()});
+  const ok=await saveMotherBase(DB,META);
+  if(!ok){DB.players[index]=p;hint.textContent='No se pudieron guardar los cambios localmente. No se modificó el Excel.';return}
+  closeM();applyMother(DB,META,'inicio');clSchedule();
+  toast('Perfil actualizado en SCOUTPRO. El Excel original permanece intacto.');
+ };
+}
 function openPlayer(n){S.cur=n;$('#selP').value=n;show('inicio')}
 function pTag(p){const m={'📈 PROGRESO':['','↗ PROGRESO'],'✅ RENDIDOR':['','✔ RENDIDOR'],'📊 ESTANCO':['am','≈ ESTANCO'],'⚠️ BAJO RENDIMIENTO':['rd','▼ BAJO RENDIMIENTO']}[p];return m?`<span class="tag ${m[0]}">${m[1]}</span>`:'<span class="tag gy">Sin estado</span>'}
 const fdate=s=>s?s.split('-').reverse().join('/'):'—';
 function recOf(n){if(S.rec[n])return[S.rec[n],'definido por el scout'];const r=rstat(n);if(!r.n)return['OBSERVAR','sugerido: sin ratings'];
  if(r.avg>=7||(r.avg>=6.6&&r.tr==='PROGRESO'))return['RECOMENDADO','sugerido por rating'];if(r.avg<5.6)return['DESCARTAR','sugerido por rating'];return[r.avg>=6.3?'SEGUIR':'OBSERVAR','sugerido por rating']}
 function renderInicio(){const n=S.cur,p=getPlayerByName(n),r=rstat(n),st=DB.st[n],mk_=getPlayerMarketData(n),stars=r.avg?Math.round(r.avg/2):0;
- $('#ficha').innerHTML=`<div><h2>Ficha del jugador</h2><div style="display:flex;gap:12px"><div class="ph">${photoHTML(n)}</div><div><div style="font:700 24px 'Barlow Condensed',sans-serif">${p.n}</div><div class="mu">${crestImg(p.club)}${esc(p.club||'—')} · ${p.pos||'—'}</div>
+ $('#ficha').innerHTML=`<div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2>Ficha del jugador</h2><button class="btn on" id="bEditPlayer">✏️ Editar jugador</button></div><div style="display:flex;gap:12px"><div class="ph">${photoHTML(n)}</div><div><div style="font:700 24px 'Barlow Condensed',sans-serif">${p.n}</div><div class="mu">${crestImg(p.club)}${esc(p.club||'—')} · ${p.pos||'—'}</div>
  <div>Rating general: <span class="a">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span> ${r.avg?f1(r.avg/2)+'/5':'sin datos'}</div><div style="margin-top:4px">${pTag(prog(n))}</div><div style="margin-top:4px">${mkTag(n)} <button class="btn" id="bmk" style="padding:2px 8px;font-size:12px">Mercado</button></div><div style="margin-top:6px"><button class="btn" id="bph">📷 ${hasManual(n)?'Cambiar foto manual':autoFace(n)?'Subir foto manual':'Agregar foto'}</button>${hasManual(n)?' <button class="btn" id="bphx">Quitar manual</button>':''}</div></div></div></div>
  <div><h2>Datos personales</h2><div class="kv"><span>Edad</span><span>${p.ed??'—'} años (${fdate(p.fn)})</span><span>Nacionalidad</span><span>${p.nac||'—'}</span><span>Posición principal</span><span>${p.pos||'—'}</span><span>Posición secundaria</span><span>${p.pos2||'—'}</span><span>Pie dominante</span><span>${p.pie||'—'}</span><span>Altura</span><span>${p.alt?(p.alt/100).toFixed(2).replace('.',',')+' m':'—'}</span><span>Club</span><span>${crestImg(p.club)}${p.club||'—'}</span><span>Competencia</span><span>${p.comp||'—'}</span></div></div>
  <div><h2>Datos del mercado</h2><div class="kv"><span>Valor de mercado</span><span>${eur(p.vm)}</span><span>Representante</span><span>${p.rep||'—'}</span><span>Fin de contrato</span><span>${fdate(p.fc)}</span><span>Transfermarkt</span><span>${p.tm?`<a class="g" target="_blank" rel="noopener" href="${p.tm}">Ver perfil ↗</a>`:'—'}</span><span>Club actual</span><span>${p.club||'—'}</span><span>Competencia</span><span>${p.comp||'—'}</span><span>Base</span><span>${p.tier}</span></div></div>`;
- bindPhoto(n);{const mb=$('#bmk');if(mb)mb.onclick=()=>formMercado(n)}$('#evTag').innerHTML=`<span class="tag ${r.tr==='BAJA'?'rd':r.tr==='ESTABLE'?'am':r.tr==='SIN DATOS'?'gy':''}">${r.tr==='PROGRESO'?'↗':r.tr==='BAJA'?'↘':'→'} ${r.tr} (tendencia)</span> <span class="mu" style="font-size:12px">${r.n} partidos evaluados · prom. ${f1(r.avg)}</span>`;
+ bindPhoto(n);{const eb=$('#bEditPlayer');if(eb)eb.onclick=()=>editPlayer(n)}{const mb=$('#bmk');if(mb)mb.onclick=()=>formMercado(n)}$('#evTag').innerHTML=`<span class="tag ${r.tr==='BAJA'?'rd':r.tr==='ESTABLE'?'am':r.tr==='SIN DATOS'?'gy':''}">${r.tr==='PROGRESO'?'↗':r.tr==='BAJA'?'↘':'→'} ${r.tr} (tendencia)</span> <span class="mu" style="font-size:12px">${r.n} partidos evaluados · prom. ${f1(r.avg)}</span>`;
  mk('cEv',{type:'line',data:{labels:r.rs.map(x=>x.j),datasets:[{data:r.rs.map(x=>nz(x.v)?x.v:null),borderColor:'#22c55e',backgroundColor:'#22c55e22',fill:true,tension:.3,spanGaps:true,pointRadius:3},{data:r.rs.map(()=>r.avg),borderColor:'#22c55e88',borderDash:[5,4],pointRadius:0}]},
   options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:c=>{const x=r.rs[c.dataIndex];return typeof x.v==='string'?x.v:''}}}},scales:{x:{ticks:tk,grid:{color:gridC}},y:{min:3,max:10,ticks:tk,grid:{color:gridC}}}}});
  const fits=fitAll(p);S.fitsel=S.fitsel||fits[0].formation;renderFit(p,fits);
