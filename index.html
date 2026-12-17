@@ -523,8 +523,10 @@ function externalPlayerForm(){
  };
  const add=async save=>{
   try{
-   const {p,st,links}=read();DB.players.push(p);DB.st[p.n]=st;DB.seg[p.n]=[];DB.externals=DB.externals||{};DB.externals[p.n]={links,source:'Carga manual asistida',importedAt:new Date().toISOString(),saved:!!save};byName.set(p.n,p);S.cmp[S.cmp.findIndex(x=>!x)===-1?4:S.cmp.findIndex(x=>!x)]=p.n;
-   if(save){p.externalSaved=true;META=Object.assign({},META||{file:'Base Madre'}, {when:new Date().toISOString(),externalPlayers:(META&&META.externalPlayers||0)+1});const ok=await saveMotherBase(DB,META);if(!ok)throw new Error('No se pudo guardar en este navegador. El jugador quedó cargado temporalmente.');applyMother(DB,META,'comparador');clSchedule();toast(cloudReady()?'Jugador guardado en Base Madre; sincronización con Supabase programada.':'Jugador guardado localmente. Conectá la nube para sincronizar con Supabase.')}
+   const slot=S.cmp.findIndex(x=>!x);if(slot<0)throw new Error('El comparador ya tiene cinco jugadores. Quitá uno antes de añadir otro.');
+   const {p,st,links}=read();DB.players.push(p);DB.st[p.n]=st;DB.seg[p.n]=[];DB.externals=DB.externals||{};DB.externals[p.n]={links,source:'Carga manual asistida',importedAt:new Date().toISOString(),saved:!!save};byName.set(p.n,p);S.cmp[slot]=p.n;
+   const selects=$('#cf').querySelectorAll('select[data-i]');selects.forEach(sel=>{const keep=S.cmp[+sel.dataset.i]||'',opts=DB.players.map(x=>x.n).sort((x,y)=>x.localeCompare(y));sel.innerHTML='<option value="">— Jugador '+(+sel.dataset.i+1)+(sel.dataset.i<2?'':' (opcional)')+' —</option>'+opts.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');sel.value=keep});
+   if(save){p.externalSaved=true;DB.externals[p.n].saved=true;META=Object.assign({},META||{file:'Base Madre'}, {when:new Date().toISOString(),externalPlayers:(META&&META.externalPlayers||0)+1});const ok=await saveMotherBase(DB,META);if(!ok)throw new Error('No se pudo guardar en este navegador. El jugador quedó cargado temporalmente.');closeM();renderCmp();clSchedule();toast(cloudReady()&&CL.base.init?'Jugador guardado en Base Madre. Sincronización con Supabase programada.':'Jugador guardado en Base Madre en este navegador. Revisá el estado de Nube para completar la sincronización.')}
    else{closeM();renderCmp();toast('Jugador agregado al comparador de forma temporal. No se guardó en Base Madre.')}
   }catch(e){document.getElementById('exHint').textContent=e.message;toast(e.message)}
  };
