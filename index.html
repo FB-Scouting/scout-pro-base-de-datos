@@ -119,7 +119,7 @@ body.pb #bpr{display:block;font:12px/1.4 Arial,sans-serif;color:#000;background:
 <div class="card" style="grid-column:9/13"><h2>◎ Conclusión</h2><div id="concl" class="g" style="font-size:13px"></div></div>
 </div></section>
 <section class="view" id="v-total"><h2 style="font-size:20px">Total de jugadores</h2><div class="kpi" id="kpi"></div><div class="filters" id="tf"></div><div class="card" style="overflow:auto;max-height:62vh"><table id="tt"></table></div></section>
-<section class="view" id="v-comparador"><h2 style="font-size:20px">Comparador de jugadores</h2><div class="card" style="margin-bottom:8px"><div class="cmp-controls"><label>Modo de evaluación<select id="cmpMode"><option value="belgrano">Belgrano · encaje y rendimiento</option><option value="general">General · rendimiento por puesto</option></select></label><label id="cmpFormationWrap">Sistema táctico de referencia<select id="cmpFormation"><option>4-2-3-1</option><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>5-3-2</option></select></label></div><div class="mu" style="font-size:12px;margin-top:6px">Comparación de hasta cinco jugadores de la Base Madre. Los resultados dependen de los datos disponibles y no sustituyen la observación del scout.</div></div><div class="filters" id="cf"></div><div id="cmpLinks" class="card" style="margin-bottom:8px;display:none"></div><div id="cmpRanking" class="card" style="margin-bottom:8px;display:none"></div><div class="grid"><div class="card" style="grid-column:1/9;overflow:auto"><table class="cmp num" id="ct"></table></div><div class="card" style="grid-column:9/13"><h2>Radar comparativo</h2><div style="height:260px"><canvas id="cRadC"></canvas></div></div><div class="card" style="grid-column:1/13"><h2>Conclusión del comparador</h2><div id="cc"></div></div></div></section>
+<section class="view" id="v-comparador"><h2 style="font-size:20px">Comparador de jugadores</h2><div class="card" style="margin-bottom:8px"><div class="cmp-controls"><label>Modo de evaluación<select id="cmpMode"><option value="belgrano">Belgrano · encaje y rendimiento</option><option value="general">General · rendimiento por puesto</option></select></label><label id="cmpFormationWrap">Sistema táctico de referencia<select id="cmpFormation"><option>4-2-3-1</option><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>5-3-2</option></select></label></div><div class="mu" style="font-size:12px;margin-top:6px">Comparación de hasta cinco jugadores de la Base Madre. Los resultados dependen de los datos disponibles y no sustituyen la observación del scout.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0"><button class="btn on" id="cmpAddExternal">＋ Añadir jugador externo</button><span class="mu" style="font-size:12px">Podés compararlo sin guardarlo o incorporarlo a tu Base Madre.</span></div><div class="filters" id="cf"></div><div id="cmpLinks" class="card" style="margin-bottom:8px;display:none"></div><div id="cmpRanking" class="card" style="margin-bottom:8px;display:none"></div><div class="grid"><div class="card" style="grid-column:1/9;overflow:auto"><table class="cmp num" id="ct"></table></div><div class="card" style="grid-column:9/13"><h2>Radar comparativo</h2><div style="height:260px"><canvas id="cRadC"></canvas></div></div><div class="card" style="grid-column:1/13"><h2>Conclusión del comparador</h2><div id="cc"></div></div></div></section>
 <section class="view" id="v-partidos"><h2 style="font-size:20px">Partidos observados</h2><div class="mu">Partido → jugadores observados → informes → rating → evolución. Cada jornada se arma con las hojas de seguimiento.</div><div class="filters" id="pf"></div><div class="card" style="overflow:auto;max-height:66vh"><table id="pt"></table></div></section>
 <section class="view" id="v-ligas"><h2 style="font-size:20px">Ligas</h2><div class="card" style="overflow:auto"><table id="lt"></table></div></section>
 <section class="view" id="v-bd"><h2 style="font-size:20px">Base de datos</h2><div class="card" id="bm"></div><div class="card" id="bk" style="margin-top:10px"></div><div class="card" style="overflow:auto;margin-top:10px"><table id="bt"></table></div></section>
@@ -168,7 +168,7 @@ function parseWorkbook(wb){const nm={};wb.SheetNames.forEach(x=>nm[x.toLowerCase
 async function loadExcelMotherBase(file){try{if(typeof XLSX==='undefined'){toast('No se pudo cargar SheetJS (¿sin conexión?)');return}
  const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',cellDates:true}),{db,det}=parseWorkbook(wb);
  if(!db.players.length){toast('No se encontraron jugadores. Revisá que sea "Base de datos personal.xlsx"');return}
- const meta={file:file.name,when:new Date().toISOString(),det},ok=await saveMotherBase(db,meta);applyMother(db,meta,'bd');clSchedule();toast(ok?'Base madre cargada y guardada en este navegador':'Base madre cargada, pero no se pudo guardar localmente')}catch(e){toast('Error leyendo el Excel: '+e.message)}}
+ const savedExt=DB&&DB.players?DB.players.filter(p=>p.external&&p.externalSaved):[];savedExt.forEach(p=>{if(!db.players.some(x=>norm(x.n)===norm(p.n)))db.players.push(p)});db.externals=Object.assign({},DB&&DB.externals||{});const meta={file:file.name,when:new Date().toISOString(),det,externalPlayers:savedExt.length},ok=await saveMotherBase(db,meta);applyMother(db,meta,'bd');clSchedule();toast(ok?'Base madre cargada y guardada en este navegador':'Base madre cargada, pero no se pudo guardar localmente')}catch(e){toast('Error leyendo el Excel: '+e.message)}}
 function applyMother(db,meta,go){DB=db;META=meta;CI=null;byName=new Map(db.players.map(p=>[p.n,p]));['#tf','#cf','#pf','#if','#of'].forEach(i=>$(i).innerHTML='');
  const names=db.players.map(p=>p.n).sort((a,b)=>a.localeCompare(b));$('#selP').innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)} (${esc(byName.get(n).club||'-')})</option>`).join('');
  S.cur=byName.has(S.cur)?S.cur:byName.has('Sheyko Studer')?'Sheyko Studer':names[0];S.fitsel=null;$('#selP').value=S.cur;chip();show(go||'home')}
@@ -481,8 +481,60 @@ function cmpRatingScore(p){const r=rstat(p.n);return r.avg==null?null:cmpPct(p,x
 function cmpMinutesScore(p){return cmpPct(p,x=>{const v=(DB.st[x.n]||{}).min;return num(v)?v:null})}
 function cmpEvaluate(p){const role=cmpRoleScore(p),mins=cmpMinutesScore(p),rating=cmpRatingScore(p),tactical=calculateTacticalFit(p,S.cmpFormation).pct;const parts=S.cmpMode==='belgrano'?[[role,.55],[mins,.15],[rating,.10],[tactical,.20]]:[[role,.80],[mins,.12],[rating,.08]];const valid=parts.filter(x=>x[0]!=null),evidence=role!=null||mins!=null||rating!=null;const score=valid.length&&evidence?valid.reduce((a,x)=>a+x[0]*x[1],0)/valid.reduce((a,x)=>a+x[1],0):null;const m=+(DB.st[p.n]||{}).min||0;return{score:score==null?null:Math.round(score),role,mins,rating,tactical,minutes:m,group:grp(p.n)}}
 function cmpSampleLabel(m){return m<450?'Muestra baja':m<900?'Muestra limitada':'Muestra más sólida'}
-function cmpSourceLinks(ps){const box=$('#cmpLinks');if(!ps.length){box.style.display='none';return}box.style.display='block';box.innerHTML='<b>Consultar fuentes externas</b><div class="cmp-source">'+ps.map(p=>{const q=encodeURIComponent(p.n),tm='https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query='+q,ss='https://www.sofascore.com/search?q='+q;return `<div style="margin-top:5px"><b>${esc(p.n)}</b> · <a href="${tm}" target="_blank" rel="noopener">Buscar en Transfermarkt ↗</a><a href="${ss}" target="_blank" rel="noopener">Buscar en SofaScore ↗</a></div>`}).join('')+'</div><div class="cmp-muted">Estas búsquedas abren las fuentes oficiales para consulta manual. Esta versión no extrae automáticamente datos de esos sitios; la comparación utiliza la Base Madre cargada en SCOUTPRO.</div>'}
+/* ---- Jugadores externos: captura asistida, comparación temporal y alta voluntaria ---- */
+function externalPlayerForm(){
+ modal(`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">Añadir jugador externo</h2><button class="btn" onclick="closeM()">Cerrar ✕</button></div>
+ <p class="mu" style="font-size:12px">Pegá el perfil externo y completá los datos disponibles. Transfermarkt y SofaScore no permiten garantizar una importación automática desde el navegador; esta versión usa captura asistida y conserva los enlaces de origen.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0">
+ <label>Nombre completo<input id="exName" placeholder="Nombre y apellido"></label>
+ <label>Posición principal<input id="exPos" placeholder="Ej. Volante central"></label>
+ <label>Club actual<input id="exClub" placeholder="Club"></label>
+ <label>Competencia<input id="exComp" placeholder="Liga / torneo"></label>
+ <label>Edad<input id="exAge" type="number" min="14" max="50" placeholder="Edad"></label>
+ <label>Nacionalidad<input id="exNat" placeholder="Nacionalidad"></label>
+ <label>Altura (cm)<input id="exHeight" type="number" min="140" max="220" placeholder="Ej. 182"></label>
+ <label>Pie dominante<select id="exFoot"><option value="">Sin dato</option><option>Derecho</option><option>Izquierdo</option><option>Ambidiestro</option></select></label>
+ <label>Minutos jugados<input id="exMin" type="number" min="0" placeholder="Minutos"></label>
+ <label>Partidos jugados<input id="exPj" type="number" min="0" placeholder="Partidos"></label>
+ <label>Goles<input id="exGoals" type="number" min="0" step="1" placeholder="Goles"></label>
+ <label>Asistencias<input id="exAssists" type="number" min="0" step="1" placeholder="Asistencias"></label>
+ <label>Pases precisos %<input id="exPass" type="number" min="0" max="100" step=".1" placeholder="Porcentaje"></label>
+ <label>Duelos ganados %<input id="exDuels" type="number" min="0" max="100" step=".1" placeholder="Porcentaje"></label>
+ <label>Duelos aéreos ganados %<input id="exAerial" type="number" min="0" max="100" step=".1" placeholder="Porcentaje"></label>
+ <label>Intercepciones<input id="exInt" type="number" min="0" step=".1" placeholder="Total"></label>
+ <label>Despejes<input id="exClear" type="number" min="0" step=".1" placeholder="Total"></label>
+ <label>xG<input id="exXg" type="number" min="0" step=".01" placeholder="xG"></label>
+ <label>xA<input id="exXa" type="number" min="0" step=".01" placeholder="xA"></label>
+ <label>URL Transfermarkt<input id="exTm" type="url" placeholder="https://..."></label>
+ <label>URL SofaScore<input id="exSs" type="url" placeholder="https://..."></label>
+ <label>Otra fuente / perfil<input id="exOther" type="url" placeholder="https://..."></label>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn on" id="exUse">Usar en comparador</button><button class="btn" id="exSave">Guardar en Base Madre</button></div>
+ <div class="mu" id="exHint" style="font-size:12px;margin-top:8px">El alta en Base Madre guarda la ficha dentro de SCOUTPRO y la sincroniza con Supabase cuando la nube está conectada. No modifica el Excel original.</div>`);
+ const val=id=>document.getElementById(id).value.trim(), nval=id=>val(id)===''?null:Number(val(id));
+ const read=()=>{
+  const n=val('exName'),pos=val('exPos');if(!n||!pos)throw new Error('Completá al menos el nombre y la posición principal.');
+  const urls={transfermarkt:val('exTm'),sofascore:val('exSs'),otra:val('exOther')};
+  Object.values(urls).filter(Boolean).forEach(u=>{if(!/^https?:\/\//i.test(u))throw new Error('Las URLs deben comenzar con https:// o http://')});
+  if(DB.players.some(p=>norm(p.n)===norm(n)))throw new Error('Ese jugador ya existe en la Base Madre o en el comparador. Buscalo en la lista.');
+  const p={n,fn:null,ed:nval('exAge'),nac:val('exNat')||null,pos,pos2:null,comp:val('exComp')||null,club:val('exClub')||null,alt:nval('exHeight'),pie:val('exFoot')||null,vm:null,rep:null,fc:null,tm:urls.transfermarkt||null,tier:'Externo',external:true,externalSaved:false};
+  const st={club:p.club,pj:nval('exPj'),min:nval('exMin'),g:nval('exGoals'),a:nval('exAssists'),pp:nval('exPass')==null?null:nval('exPass')/100,du:nval('exDuels')==null?null:nval('exDuels')/100,ae:nval('exAerial')==null?null:nval('exAerial')/100,ic:nval('exInt'),de:nval('exClear'),xg:nval('exXg'),xa:nval('exXa'),pa:null,am:null,ro:null};
+  return{p,st,links:urls};
+ };
+ const add=async save=>{
+  try{
+   const {p,st,links}=read();DB.players.push(p);DB.st[p.n]=st;DB.seg[p.n]=[];DB.externals=DB.externals||{};DB.externals[p.n]={links,source:'Carga manual asistida',importedAt:new Date().toISOString(),saved:!!save};byName.set(p.n,p);S.cmp[S.cmp.findIndex(x=>!x)===-1?4:S.cmp.findIndex(x=>!x)]=p.n;
+   if(save){p.externalSaved=true;META=Object.assign({},META||{file:'Base Madre'}, {when:new Date().toISOString(),externalPlayers:(META&&META.externalPlayers||0)+1});const ok=await saveMotherBase(DB,META);if(!ok)throw new Error('No se pudo guardar en este navegador. El jugador quedó cargado temporalmente.');applyMother(DB,META,'comparador');clSchedule();toast(cloudReady()?'Jugador guardado en Base Madre; sincronización con Supabase programada.':'Jugador guardado localmente. Conectá la nube para sincronizar con Supabase.')}
+   else{closeM();renderCmp();toast('Jugador agregado al comparador de forma temporal. No se guardó en Base Madre.')}
+  }catch(e){document.getElementById('exHint').textContent=e.message;toast(e.message)}
+ };
+ document.getElementById('exUse').onclick=()=>add(false);
+ document.getElementById('exSave').onclick=()=>add(true);
+}
+function openExternalSource(url){if(url&&/^https?:\/\//i.test(url))window.open(url,'_blank','noopener');}
+function cmpSourceLinks(ps){const box=$('#cmpLinks');if(!ps.length){box.style.display='none';return}box.style.display='block';box.innerHTML='<b>Consultar fuentes externas</b><div class="cmp-source">'+ps.map(p=>{const q=encodeURIComponent(p.n),tm='https://www.transfermarkt.com/schnellsuche/ergebnis/schnellsuche?query='+q,ss='https://www.sofascore.com/search?q='+q,ex=DB.externals&&DB.externals[p.n],links=ex&&ex.links||{};return `<div style="margin-top:5px"><b>${esc(p.n)}</b> · <a href="${tm}" target="_blank" rel="noopener">Buscar en Transfermarkt ↗</a><a href="${ss}" target="_blank" rel="noopener">Buscar en SofaScore ↗</a>${links.transfermarkt?`<a href="${esc(links.transfermarkt)}" target="_blank" rel="noopener">Perfil Transfermarkt ↗</a>`:''}${links.sofascore?`<a href="${esc(links.sofascore)}" target="_blank" rel="noopener">Perfil SofaScore ↗</a>`:''}${links.otra?`<a href="${esc(links.otra)}" target="_blank" rel="noopener">Otra fuente ↗</a>`:''}${p.external?`<span class="tag gy">Externo · ${p.externalSaved?'Base Madre':'temporal'}</span>`:''}</div>`}).join('')+'</div><div class="cmp-muted">Los perfiles y búsquedas abren las fuentes para consulta. Los datos de jugadores externos se cargan de forma asistida: se muestran y comparan solo las métricas que hayas completado; no se simula una extracción automática.</div>'}
 function renderCmp(){
+ const addBtn=$('#cmpAddExternal');if(addBtn)addBtn.onclick=externalPlayerForm;
  const names=DB.players.map(p=>p.n).sort((a,b)=>a.localeCompare(b));
  if(!$('#cf').children.length){
   $('#cf').innerHTML=Array.from({length:5},(_,i)=>`<select class="cmp-select" data-i="${i}"><option value="">— Jugador ${i+1}${i<2?'':' (opcional)'} —</option>${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`).join('');
