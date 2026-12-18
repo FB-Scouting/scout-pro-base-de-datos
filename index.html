@@ -882,7 +882,7 @@ const SQ_FORMATIONS={
  '5-3-2':[['DC','DC'],['MC','MCD','MC'],['CAI','DFC','DFC','DFC','CAD'],['ARQ']]
 };
 function squadKey(club){return String(club||'Sin club').trim()||'Sin club'}
-function squadCurrent(club){const k=squadKey(club);if(!U.squads[k])U.squads[k]={club:k,formation:'4-2-3-1',players:[],slots:{},bench:[]};return U.squads[k]}
+function squadCurrent(club){const k=squadKey(club);if(!U.squads[k])U.squads[k]={club:k,formation:'4-2-3-1',players:DB.players.filter(p=>norm(p.club)===norm(k)).map(p=>p.n),slots:{},bench:[]};return U.squads[k]}
 function squadAllNames(){return DB?DB.players.map(p=>p.n).sort((a,b)=>a.localeCompare(b)):[]}
 function squadPlayerOption(n){const p=byName.get(n);return p?esc(n)+' · '+esc(p.pos||'Sin posición')+' · '+esc(p.club||'Sin club'):esc(n)}
 function renderSquad(){
