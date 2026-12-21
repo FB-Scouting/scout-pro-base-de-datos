@@ -159,10 +159,13 @@ function matchFaces(players,entries){const info={entradas:entries.length,asignad
  Object.keys(C).forEach(k=>{const ps=P[k];if(!ps){info.sinJugador.push(O[k]);return}
   const ids=new Set(ps.map(p=>(p.fn||'')+'|'+nkey(p.club)));if(C[k].size>1||ids.size>1){info.ambiguos.push(ps[0].n);return}
   ps.forEach(p=>faces[p.n]=[...C[k]][0])});info.asignadas=Object.keys(faces).length;return{faces,info}}
+const BEL_POS=['Arquero','Lateral','Marcador central','Volante central','Volante interno','Extremo','Enganche','Delantero'];
+const BEL_ROLES=['Ofensivo','Defensivo','Completo','Iniciador','Clásico','Recuperación','Posicional','Mixto','Volante derecho','Volante izquierdo','Asociativo','Desequilibrante','Finalizador','Armador','Segunda punta','Área'];
+function normBelPosition(v){const x=String(v||'').trim().toLowerCase();if(!x)return null;if(/arquero|portero/.test(x))return 'Arquero';if(/defensa central|marcador central|zaguero|central/.test(x))return 'Marcador central';if(/lateral/.test(x))return 'Lateral';if(/pivote|mediocentro|volante central|mediocampista central/.test(x))return 'Volante central';if(/extremo|wing/.test(x))return 'Extremo';if(/enganche|mediapunta/.test(x))return 'Enganche';if(/delantero centro|delantero|punta/.test(x))return 'Delantero';if(/interior|mediocampista ofensivo|volante ofensivo|mediocampista|volante|centrocampista/.test(x))return 'Volante interno';return BEL_POS.find(p=>p.toLowerCase()===x)||null}
 function parseWorkbook(wb){const nm={};wb.SheetNames.forEach(x=>nm[x.toLowerCase().trim()]=x);const get=n=>wb.Sheets[nm[n.toLowerCase().trim()]];const det=SHEETS.map(n=>({name:n,ok:!!get(n)}));det.push({name:'Caras',ok:!!get('Caras'),opt:true});
  const rows=n=>{const ws=get(n);return ws?XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}):[]};
  const cl=v=>v===''||v===undefined?null:typeof v==='string'?v.trim()||null:v;
- const players=[];[['Base de datos','Profesional'],['Base de datos RESERVA','Reserva']].forEach(([sh,t])=>rows(sh).slice(1).forEach(r=>{if(!cl(r[0]))return;players.push({n:cl(r[0]),fn:isoD(r[1]),ed:cl(r[2]),nac:cl(r[3]),pos:cl(r[4])?cl(r[4]).replace(/mediocampista/gi,'Volante'):null,pos2:cl(r[5])?cl(r[5]).replace(/mediocampista/gi,'Volante'):null,comp:cl(r[6]),club:cl(r[7]),alt:cl(r[8]),pie:cl(r[9]),vm:cl(r[10]),rep:cl(r[11]),fc:isoD(r[12]),tm:cl(r[13]),tier:t})}));
+ const players=[];[['Base de datos','Profesional'],['Base de datos RESERVA','Reserva']].forEach(([sh,t])=>rows(sh).slice(1).forEach(r=>{if(!cl(r[0]))return;players.push({n:cl(r[0]),fn:isoD(r[1]),ed:cl(r[2]),nac:cl(r[3]),pos:normBelPosition(r[4]),pos2:normBelPosition(r[5]),role:cl(r[14]),role2:cl(r[15]),comp:cl(r[6]),club:cl(r[7]),alt:cl(r[8]),pie:cl(r[9]),vm:cl(r[10]),rep:cl(r[11]),fc:isoD(r[12]),tm:cl(r[13]),tier:t})}));
  const seg={};[['Liga Profesional - 2 da parte','LP'],['Primera Nacional','PN'],['Primera B Metro','PB'],['Torneo Proyeccion','TP']].forEach(([sh,k])=>{const R=rows(sh);if(!R.length)return;const cols=R[0].map((x,i)=>i>=4&&/^\d+$/.test(String(x).trim())?i:-1).filter(i=>i>0);
   R.slice(1).forEach(r=>{const n=cl(r[0]);if(!n)return;(seg[n]=seg[n]||[]).push({k,pos:r[1],club:r[2],prog:cl(r[3]),r:cols.map(i=>cl(r[i]))})})});
  const st={};rows('Estadisticas').slice(1).forEach(r=>{const n=cl(r[0]);if(n)st[n]={club:r[1],pj:r[2],min:r[3],g:r[4],a:r[5],pp:r[6],du:r[7],ae:r[8],ic:r[9],de:r[10],xg:r[11],xa:r[12],pa:r[13],am:r[14],ro:r[15]}});
@@ -351,8 +354,10 @@ function editPlayer(n){
  <label>Fecha de nacimiento<input id="ep_fn" type="date" value="${esc(p.fn||'')}"></label>
  <label>Edad<input id="ep_ed" type="number" min="0" max="60" value="${p.ed??''}"></label>
  <label>Nacionalidad<input id="ep_nac" value="${esc(p.nac||'')}"></label>
- <label>Posición principal<input id="ep_pos" value="${esc(p.pos||'')}"></label>
- <label>Posición secundaria<input id="ep_pos2" value="${esc(p.pos2||'')}"></label>
+ <label>Posición principal<select id="ep_pos"><option value="">Sin especificar</option>${BEL_POS.map(x=>`<option ${p.pos===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>Rol principal<select id="ep_role"><option value="">Sin especificar</option>${BEL_ROLES.map(x=>`<option ${p.role===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>Posición secundaria<select id="ep_pos2"><option value="">Sin especificar</option>${BEL_POS.map(x=>`<option ${p.pos2===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>Rol secundario<select id="ep_role2"><option value="">Sin especificar</option>${BEL_ROLES.map(x=>`<option ${p.role2===x?'selected':''}>${x}</option>`).join('')}</select></label>
  <label>Pie dominante<select id="ep_pie"><option value="">Sin especificar</option><option>Derecho</option><option>Izquierdo</option><option>Ambidiestro</option></select></label>
  <label>Altura (cm)<input id="ep_alt" type="number" min="100" max="230" value="${p.alt??''}"></label>
  <label>Club<input id="ep_club" value="${esc(p.club||'')}"></label>
@@ -372,7 +377,7 @@ function editPlayer(n){
   const edad=val('ed')===''?null:Number(val('ed')),altura=val('alt')===''?null:Number(val('alt'));
   if(edad!==null&&(!Number.isFinite(edad)||edad<0||edad>60)){hint.textContent='Revisá la edad ingresada.';return}
   if(altura!==null&&(!Number.isFinite(altura)||altura<100||altura>230)){hint.textContent='La altura debe estar expresada en centímetros.';return}
-  const updated={...p,fn:val('fn')||null,ed:edad,nac:val('nac'),pos:val('pos'),pos2:val('pos2'),pie:val('pie'),alt:altura,club:val('club'),comp:val('comp'),vm:val('vm'),rep:val('rep'),fc:val('fc')||null,tm:val('tm')};
+  const updated={...p,fn:val('fn')||null,ed:edad,nac:val('nac'),pos:val('pos')||null,role:val('role')||null,pos2:val('pos2')||null,role2:val('role2')||null,pie:val('pie'),alt:altura,club:val('club'),comp:val('comp'),vm:val('vm'),rep:val('rep'),fc:val('fc')||null,tm:val('tm')};
   const index=DB.players.findIndex(x=>x===p||x.n===p.n);if(index<0){hint.textContent='No se encontró el jugador en la Base Madre.';return}
   DB.players[index]=updated;META=Object.assign({},META||{},{when:new Date().toISOString()});
   const ok=await saveMotherBase(DB,META);
