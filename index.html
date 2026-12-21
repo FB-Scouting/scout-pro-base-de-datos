@@ -934,7 +934,15 @@ function renderSquad(){
  $('#sqClub').onchange=e=>{if(e.target.value==='__custom'){modal('<h2>Nuevo club</h2><label>Nombre<input id="sqNewClub" placeholder="Nombre del club"></label><p><button class="btn on" id="sqNewOk">Crear</button> <button class="btn" onclick="closeM()">Cancelar</button></p>');$('#sqNewOk').onclick=()=>{const v=$('#sqNewClub').value.trim();if(v){window.SQ_CLUB=v;closeM();renderSquad()}};return}window.SQ_CLUB=e.target.value;renderSquad()};
  $('#sqFormation').onchange=e=>{q.formation=e.target.value;renderSquad()};
  document.querySelectorAll('[data-sq-slot]').forEach(el=>el.onchange=()=>{const val=el.value;for(const k of Object.keys(q.slots))if(q.slots[k]===val)delete q.slots[k];if(val)q.slots[el.dataset.sqSlot]=val;else delete q.slots[el.dataset.sqSlot];q.bench=q.bench.filter(n=>n!==val);renderSquad()});
- $('#sqAdd').onclick=()=>{modal('<h2>Incorporar jugador al plantel</h2><label style="display:block">Jugador de la Base Madre<select id="sqPlayer" style="width:100%"><option value="">Seleccionar…</option>'+squadAllNames().filter(n=>!q.players.includes(n)).map(n=>'<option value="'+esc(n)+'">'+squadPlayerOption(n,q)+'</option>').join('')+'</select></label><p class="sq-note">Podés incorporar futbolistas del club o posibles refuerzos de otros equipos. Esto solo modifica este escenario.</p><p><button class="btn on" id="sqPlayerOk">Incorporar</button> <button class="btn" onclick="closeM()">Cancelar</button></p>');$('#sqPlayerOk').onclick=()=>{const n=$('#sqPlayer').value;if(!n)return toast('Seleccioná un jugador');q.players.push(n);closeM();renderSquad()}};
+ $('#sqAdd').onclick=()=>{
+ const available=squadAllNames().filter(n=>!q.players.includes(n));
+ const optsFor=pos=>available.filter(n=>{const p=squadPlayerData(q,n)||{};return !pos||p.pos===pos||p.pos2===pos});
+ const selectHtml=(i,pos)=>'<label class="sq-depth-slot"><small>Alternativa '+(i+1)+'</small><select id="sqPlayer'+i+'" style="width:100%"><option value="">— Sin asignar —</option>'+optsFor(pos).map(n=>'<option value="'+esc(n)+'">'+squadPlayerOption(n,q)+'</option>').join('')+'</select></label>';
+ const draw=pos=>[0,1,2,3].map(i=>selectHtml(i,pos)).join('');
+ modal('<h2>Incorporar jugadores por posición</h2><p class="sq-note">Elegí un puesto y agregá hasta cuatro alternativas de la Base Madre en una sola operación.</p><label style="display:block">Posición<select id="sqPlayerPosition" style="width:100%"><option value="">Todas las posiciones</option>'+SQ_POSITIONS.map(p=>'<option>'+p+'</option>').join('')+'</select></label><div id="sqPlayerChoices" class="sq-depth-grid">'+draw('')+'</div><p><button class="btn on" id="sqPlayerOk">Incorporar seleccionados</button> <button class="btn" onclick="closeM()">Cancelar</button></p>');
+ $('#sqPlayerPosition').onchange=e=>{$('#sqPlayerChoices').innerHTML=draw(e.target.value)};
+ $('#sqPlayerOk').onclick=()=>{const chosen=[0,1,2,3].map(i=>$('#sqPlayer'+i).value).filter(Boolean);const unique=[...new Set(chosen)];if(!unique.length)return toast('Seleccioná al menos un jugador');unique.forEach(n=>{if(!q.players.includes(n))q.players.push(n)});closeM();renderSquad()};
+};
  $('#sqExternal').onclick=()=>squadExternalPlayerForm(q);
  document.querySelectorAll('[data-sq-depth]').forEach(el=>el.onchange=async()=>{
   const pos=el.dataset.sqDepth,i=Number(el.dataset.sqDepthI),n=el.value;
